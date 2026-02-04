@@ -73,15 +73,21 @@
 
         #canvas {
             background: white;
-            cursor: crosshair;
+            cursor: default;
             min-width: 100vw;
             min-height: calc(100vh - 70px);
+            position: relative;
         }
 
         .shape {
             position: absolute;
             cursor: move;
             user-select: none;
+            transition: box-shadow 0.2s;
+        }
+
+        .shape.selected {
+            box-shadow: 0 0 0 3px #764ba2;
         }
 
         .circle {
@@ -116,6 +122,10 @@
             max-width: 300px;
         }
 
+        .note.selected {
+            box-shadow: 0 0 0 3px #764ba2;
+        }
+
         .note textarea {
             width: 100%;
             border: none;
@@ -143,6 +153,7 @@
             cursor: pointer;
             font-size: 16px;
             display: none;
+            z-index: 10;
         }
 
         .shape:hover .delete-btn,
@@ -159,6 +170,8 @@
         .arrow-line {
             stroke-width: 3;
             marker-end: url(#arrowhead);
+            cursor: pointer;
+            pointer-events: stroke;
         }
 
         #clear-btn {
@@ -209,10 +222,61 @@
             height: 100%;
             pointer-events: none;
         }
+
+        /* Предпросмотр при создании */
+        .preview-shape {
+            position: absolute;
+            pointer-events: none;
+            opacity: 0.6;
+            z-index: 999;
+        }
+
+        /* Область выделения */
+        #selection-box {
+            position: absolute;
+            border: 2px dashed #764ba2;
+            background: rgba(118, 75, 162, 0.1);
+            pointer-events: none;
+            display: none;
+            z-index: 100;
+        }
+
+        /* Курсоры */
+        .cursor-circle {
+            cursor: crosshair;
+        }
+
+        .cursor-rectangle {
+            cursor: crosshair;
+        }
+
+        .cursor-note {
+            cursor: crosshair;
+        }
+
+        .cursor-arrow {
+            cursor: crosshair;
+        }
+
+        .cursor-select {
+            cursor: default;
+        }
+
+        /* Предварительная линия стрелки */
+        #arrow-preview {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 998;
+        }
     </style>
 </head>
 <body>
     <div id="toolbar">
+        <button class="tool-btn" id="select-btn">👆 Выделить</button>
         <button class="tool-btn" id="circle-btn">⭕ Круг</button>
         <button class="tool-btn" id="rectangle-btn">▢ Квадрат</button>
         <button class="tool-btn" id="note-btn">📝 Заметка</button>
@@ -238,11 +302,15 @@
                     </marker>
                 </defs>
             </svg>
+            <svg id="arrow-preview">
+                <line id="preview-line" stroke="#764ba2" stroke-width="2" stroke-dasharray="5,5" style="display: none;"/>
+            </svg>
+            <div id="selection-box"></div>
         </div>
     </div>
 
     <script>
-        let currentTool = null;
+        let currentTool = 'select';
         let currentColor = '#87CEEB';
         let currentSize = 120;
         let isDragging = false;
@@ -251,38 +319,75 @@
         let arrowStart = null;
         let shapes = [];
         let arrows = [];
+        let previewElement = null;
+        let selectedElements = new Set();
+        
+        // Переменные для области выделения
+        let isSelecting = false;
+        let selectionStart = { x: 0, y: 0 };
 
         const canvas = document.getElementById('canvas');
         const svgContainer = document.getElementById('svg-container');
         const colorPicker = document.getElementById('color-picker');
         const sizeSelector = document.getElementById('size-selector');
+        const selectionBox = document.getElementById('selection-box');
+        const previewLine = document.getElementById('preview-line');
 
         // Инициализация
         loadFromStorage();
+        setTool('select');
 
         // Обработчики кнопок инструментов
+        document.getElementById('select-btn').addEventListener('click', () => {
+            setTool('select');
+        });
+
         document.getElementById('circle-btn').addEventListener('click', () => {
-            setTool('circle');
+            if (currentTool === 'circle') {
+                setTool('select');
+            } else {
+                setTool('circle');
+            }
         });
 
         document.getElementById('rectangle-btn').addEventListener('click', () => {
-            setTool('rectangle');
+            if (currentTool === 'rectangle') {
+                setTool('select');
+            } else {
+                setTool('rectangle');
+            }
         });
 
         document.getElementById('note-btn').addEventListener('click', () => {
-            setTool('note');
+            if (currentTool === 'note') {
+                setTool('select');
+            } else {
+                setTool('note');
+            }
         });
 
         document.getElementById('arrow-btn').addEventListener('click', () => {
-            setTool('arrow');
+            if (currentTool === 'arrow') {
+                setTool('select');
+                arrowStart = null;
+                previewLine.style.display = 'none';
+            } else {
+                setTool('arrow');
+            }
         });
 
         colorPicker.addEventListener('change', (e) => {
             currentColor = e.target.value;
+            if (previewElement) {
+                previewElement.style.backgroundColor = currentColor;
+            }
         });
 
         sizeSelector.addEventListener('change', (e) => {
             currentSize = parseInt(e.target.value);
+            if (previewElement) {
+                updatePreviewSize();
+            }
         });
 
         document.getElementById('save-btn').addEventListener('click', () => {
@@ -292,7 +397,7 @@
 
         document.getElementById('clear-btn').addEventListener('click', () => {
             if (confirm('Вы уверены, что хотите очистить все?')) {
-                canvas.innerHTML = '<svg id="svg-container"><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#333" /></marker></defs></svg>';
+                canvas.innerHTML = '<svg id="svg-container"><defs><marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#333" /></marker></defs></svg><svg id="arrow-preview"><line id="preview-line" stroke="#764ba2" stroke-width="2" stroke-dasharray="5,5" style="display: none;"/></svg><div id="selection-box"></div>';
                 shapes = [];
                 arrows = [];
                 saveToStorage();
@@ -302,18 +407,184 @@
         function setTool(tool) {
             currentTool = tool;
             document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById(tool + '-btn').classList.add('active');
             
-            if (tool === 'arrow') {
-                canvas.style.cursor = 'crosshair';
+            if (tool === 'select') {
+                document.getElementById('select-btn').classList.add('active');
+                canvas.className = 'cursor-select';
             } else {
-                canvas.style.cursor = 'crosshair';
+                document.getElementById(tool + '-btn').classList.add('active');
+                canvas.className = 'cursor-' + tool;
+            }
+            
+            // Удалить предпросмотр
+            if (previewElement) {
+                previewElement.remove();
+                previewElement = null;
+            }
+
+            // Очистить выделение
+            clearSelection();
+        }
+
+        function clearSelection() {
+            selectedElements.forEach(el => {
+                el.classList.remove('selected');
+            });
+            selectedElements.clear();
+        }
+
+        // Движение мыши для предпросмотра
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging || isSelecting) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left + canvas.parentElement.scrollLeft;
+            const y = e.clientY - rect.top + canvas.parentElement.scrollTop;
+
+            if (currentTool === 'circle' || currentTool === 'rectangle' || currentTool === 'note') {
+                if (!previewElement) {
+                    createPreview();
+                }
+                updatePreviewPosition(x, y);
+            } else {
+                if (previewElement) {
+                    previewElement.remove();
+                    previewElement = null;
+                }
+            }
+
+            // Предпросмотр стрелки
+            if (currentTool === 'arrow' && arrowStart) {
+                previewLine.setAttribute('x1', arrowStart.x);
+                previewLine.setAttribute('y1', arrowStart.y);
+                previewLine.setAttribute('x2', x);
+                previewLine.setAttribute('y2', y);
+                previewLine.style.display = 'block';
+            }
+        });
+
+        function createPreview() {
+            if (currentTool === 'circle') {
+                previewElement = document.createElement('div');
+                previewElement.className = 'preview-shape circle';
+                previewElement.style.width = currentSize + 'px';
+                previewElement.style.height = currentSize + 'px';
+                previewElement.style.backgroundColor = currentColor;
+                canvas.appendChild(previewElement);
+            } else if (currentTool === 'rectangle') {
+                previewElement = document.createElement('div');
+                previewElement.className = 'preview-shape rectangle';
+                previewElement.style.width = currentSize + 'px';
+                previewElement.style.height = (currentSize * 0.7) + 'px';
+                previewElement.style.backgroundColor = currentColor;
+                canvas.appendChild(previewElement);
+            } else if (currentTool === 'note') {
+                previewElement = document.createElement('div');
+                previewElement.className = 'preview-shape note';
+                previewElement.style.backgroundColor = currentColor;
+                previewElement.style.width = '150px';
+                previewElement.style.height = '100px';
+                canvas.appendChild(previewElement);
+            }
+        }
+
+        function updatePreviewSize() {
+            if (!previewElement) return;
+            
+            if (currentTool === 'circle') {
+                previewElement.style.width = currentSize + 'px';
+                previewElement.style.height = currentSize + 'px';
+            } else if (currentTool === 'rectangle') {
+                previewElement.style.width = currentSize + 'px';
+                previewElement.style.height = (currentSize * 0.7) + 'px';
+            }
+        }
+
+        function updatePreviewPosition(x, y) {
+            if (!previewElement) return;
+            
+            if (currentTool === 'circle') {
+                previewElement.style.left = (x - currentSize/2) + 'px';
+                previewElement.style.top = (y - currentSize/2) + 'px';
+            } else if (currentTool === 'rectangle') {
+                previewElement.style.left = (x - currentSize/2) + 'px';
+                previewElement.style.top = (y - currentSize * 0.35) + 'px';
+            } else if (currentTool === 'note') {
+                previewElement.style.left = x + 'px';
+                previewElement.style.top = y + 'px';
             }
         }
 
         // Создание элементов
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.target !== canvas && currentTool === 'select') {
+                // Начало выделения области
+                const rect = canvas.getBoundingClientRect();
+                selectionStart.x = e.clientX - rect.left + canvas.parentElement.scrollLeft;
+                selectionStart.y = e.clientY - rect.top + canvas.parentElement.scrollTop;
+                isSelecting = true;
+                selectionBox.style.left = selectionStart.x + 'px';
+                selectionBox.style.top = selectionStart.y + 'px';
+                selectionBox.style.width = '0px';
+                selectionBox.style.height = '0px';
+                selectionBox.style.display = 'block';
+                clearSelection();
+                return;
+            }
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isSelecting) {
+                const rect = canvas.getBoundingClientRect();
+                const currentX = e.clientX - rect.left + canvas.parentElement.scrollLeft;
+                const currentY = e.clientY - rect.top + canvas.parentElement.scrollTop;
+                
+                const width = currentX - selectionStart.x;
+                const height = currentY - selectionStart.y;
+                
+                if (width < 0) {
+                    selectionBox.style.left = currentX + 'px';
+                    selectionBox.style.width = Math.abs(width) + 'px';
+                } else {
+                    selectionBox.style.width = width + 'px';
+                }
+                
+                if (height < 0) {
+                    selectionBox.style.top = currentY + 'px';
+                    selectionBox.style.height = Math.abs(height) + 'px';
+                } else {
+                    selectionBox.style.height = height + 'px';
+                }
+            }
+        });
+
+        document.addEventListener('mouseup', (e) => {
+            if (isSelecting) {
+                isSelecting = false;
+                selectElementsInBox();
+                selectionBox.style.display = 'none';
+            }
+        });
+
+        function selectElementsInBox() {
+            const boxRect = selectionBox.getBoundingClientRect();
+            const canvasRect = canvas.getBoundingClientRect();
+            
+            document.querySelectorAll('.shape, .note').forEach(el => {
+                const elRect = el.getBoundingClientRect();
+                
+                if (elRect.left < boxRect.right &&
+                    elRect.right > boxRect.left &&
+                    elRect.top < boxRect.bottom &&
+                    elRect.bottom > boxRect.top) {
+                    el.classList.add('selected');
+                    selectedElements.add(el);
+                }
+            });
+        }
+
         canvas.addEventListener('click', (e) => {
-            if (isDragging) return;
+            if (isDragging || isSelecting) return;
             
             const rect = canvas.getBoundingClientRect();
             const x = e.clientX - rect.left + canvas.parentElement.scrollLeft;
@@ -419,6 +690,7 @@
             } else {
                 createArrow(arrowStart.x, arrowStart.y, x, y);
                 arrowStart = null;
+                previewLine.style.display = 'none';
             }
         }
 
@@ -445,6 +717,7 @@
             deleteBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 element.remove();
+                selectedElements.delete(element);
                 saveToStorage();
             });
             element.appendChild(deleteBtn);
@@ -458,6 +731,7 @@
         function startDrag(e) {
             if (e.target.tagName === 'TEXTAREA' || e.target.classList.contains('delete-btn')) return;
             if (e.target.contentEditable === 'true' && e.target !== e.currentTarget) return;
+            if (currentTool !== 'select') return;
             
             isDragging = true;
             draggedElement = e.currentTarget;
@@ -598,6 +872,20 @@
         // Автосохранение при изменении текста
         canvas.addEventListener('input', () => {
             setTimeout(saveToStorage, 500);
+        });
+
+        // Удаление предпросмотра при выходе мыши за пределы canvas
+        canvas.addEventListener('mouseleave', () => {
+            if (previewElement && !isDragging) {
+                previewElement.remove();
+                previewElement = null;
+            }
+        });
+
+        canvas.addEventListener('mouseenter', () => {
+            if (!previewElement && (currentTool === 'circle' || currentTool === 'rectangle' || currentTool === 'note')) {
+                createPreview();
+            }
         });
     </script>
 </body>
