@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Business Ideas Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Бизнес Идеи Studio</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
@@ -17,6 +17,7 @@
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: #f5f7fa;
             overflow: hidden;
+            touch-action: none;
         }
 
         /* Боковое меню */
@@ -96,6 +97,7 @@
 
         .project-info {
             flex: 1;
+            min-width: 0;
         }
 
         .project-name {
@@ -103,18 +105,28 @@
             font-weight: 500;
             color: #1f2937;
             margin-bottom: 2px;
-            cursor: text;
+            cursor: pointer;
+            word-wrap: break-word;
+        }
+
+        .project-name:hover {
+            color: #667eea;
         }
 
         .project-name-input {
             font-size: 14px;
             font-weight: 500;
             color: #1f2937;
-            border: 1px solid #667eea;
+            border: 2px solid #667eea;
             border-radius: 4px;
-            padding: 2px 4px;
+            padding: 4px 6px;
             width: 100%;
             background: white;
+            font-family: inherit;
+        }
+
+        .project-name-input:focus {
+            outline: none;
         }
 
         .project-date {
@@ -127,6 +139,7 @@
             gap: 6px;
             opacity: 0;
             transition: opacity 0.2s;
+            flex-shrink: 0;
         }
 
         .project-item:hover .project-actions {
@@ -342,6 +355,70 @@
             box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
         }
 
+        /* Форматирование текста */
+        .format-group {
+            display: flex;
+            gap: 4px;
+            padding: 6px;
+            background: #f9fafb;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        .format-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: #4b5563;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .format-btn:hover {
+            background: #e5e7eb;
+            color: #1f2937;
+        }
+
+        .format-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .emoji-btn {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            background: #f9fafb;
+            color: #4b5563;
+            cursor: pointer;
+            font-size: 18px;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .emoji-btn:hover {
+            background: #e5e7eb;
+            transform: scale(1.1);
+        }
+
+        /* Масштаб */
+        .zoom-info {
+            padding: 6px 12px;
+            background: #f9fafb;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
         /* Canvas */
         #canvas-container {
             position: fixed;
@@ -349,13 +426,20 @@
             left: 280px;
             right: 0;
             bottom: 0;
-            overflow: auto;
+            overflow: hidden;
             background: #f5f7fa;
             transition: left 0.3s ease;
         }
 
         #canvas-container.expanded {
             left: 0;
+        }
+
+        #canvas-wrapper {
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            position: relative;
         }
 
         #canvas {
@@ -365,6 +449,8 @@
             height: 3000px;
             position: relative;
             box-shadow: 0 0 0 1px #e5e7eb;
+            transform-origin: 0 0;
+            transition: transform 0.1s ease-out;
         }
 
         /* Фигуры */
@@ -414,6 +500,7 @@
             min-width: 150px;
             max-width: 300px;
             cursor: move;
+            position: absolute;
         }
 
         .note.selected {
@@ -429,6 +516,7 @@
             font-size: 14px;
             min-height: 60px;
             cursor: text;
+            pointer-events: all;
         }
 
         .note textarea:focus {
@@ -472,6 +560,7 @@
             display: none;
             z-index: 10;
             transition: all 0.2s;
+            pointer-events: all;
         }
 
         .delete-btn:hover {
@@ -497,6 +586,7 @@
             border-radius: 50%;
             display: none;
             z-index: 11;
+            pointer-events: all;
         }
 
         .shape.selected .resize-handle,
@@ -703,6 +793,21 @@
             background: #e5e7eb;
         }
 
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            margin-bottom: 20px;
+        }
+
+        .modal-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
         .color-grid {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
@@ -728,6 +833,44 @@
             transform: scale(1.15);
         }
 
+        /* Панель эмодзи */
+        .emoji-picker {
+            position: absolute;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            padding: 16px;
+            display: none;
+            z-index: 10001;
+            max-width: 320px;
+        }
+
+        .emoji-picker.active {
+            display: block;
+        }
+
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 8px;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        .emoji-item {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .emoji-item:hover {
+            background: #f3f4f6;
+            transform: scale(1.2);
+        }
+
         @media (max-width: 768px) {
             #sidebar {
                 width: 100%;
@@ -744,10 +887,22 @@
 
             #toolbar {
                 left: 0;
+                height: auto;
+                flex-wrap: wrap;
+                padding: 8px;
             }
 
             #canvas-container {
                 left: 0;
+                top: auto;
+            }
+
+            .tool-btn span {
+                display: none;
+            }
+
+            .tool-btn {
+                padding: 8px 12px;
             }
         }
     </style>
@@ -756,7 +911,7 @@
     <!-- Боковое меню -->
     <div id="sidebar">
         <div class="sidebar-header">
-            <h1>Business Ideas</h1>
+            <h1>Бизнес Идеи</h1>
             <p>Управление проектами</p>
         </div>
         <div class="sidebar-section">
@@ -793,6 +948,16 @@
 
         <div class="tool-separator"></div>
 
+        <div class="format-group">
+            <button class="format-btn" onclick="formatText('bold')" title="Жирный"><b>B</b></button>
+            <button class="format-btn" onclick="formatText('italic')" title="Курсив"><i>I</i></button>
+            <button class="format-btn" onclick="formatText('underline')" title="Подчеркнутый"><u>U</u></button>
+        </div>
+
+        <button class="emoji-btn" onclick="toggleEmojiPicker()" title="Добавить эмодзи">😀</button>
+
+        <div class="tool-separator"></div>
+
         <div class="color-picker-wrapper">
             <label for="color-picker" style="font-size: 12px; color: #6b7280; font-weight: 500;">Цвет:</label>
             <div class="color-preview" id="color-preview" onclick="document.getElementById('color-picker').click()"></div>
@@ -807,24 +972,35 @@
 
         <div class="tool-separator"></div>
 
+        <div class="zoom-info" id="zoom-info">100%</div>
+
+        <div class="tool-separator"></div>
+
         <button class="recolor-btn" onclick="recolorSelected()">🎨 Перекрасить</button>
         <button class="export-btn" onclick="showExportModal()">📥 Экспорт в PDF</button>
     </div>
 
+    <!-- Панель эмодзи -->
+    <div class="emoji-picker" id="emoji-picker">
+        <div class="emoji-grid" id="emoji-grid"></div>
+    </div>
+
     <!-- Canvas -->
     <div id="canvas-container">
-        <div id="canvas">
-            <svg id="svg-container">
-                <defs>
-                    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-                        <polygon points="0 0, 10 3, 0 6" fill="#333" />
-                    </marker>
-                </defs>
-            </svg>
-            <svg id="arrow-preview">
-                <line id="preview-line" stroke="#667eea" stroke-width="2" stroke-dasharray="5,5" style="display: none;"/>
-            </svg>
-            <div id="selection-box"></div>
+        <div id="canvas-wrapper">
+            <div id="canvas">
+                <svg id="svg-container">
+                    <defs>
+                        <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                            <polygon points="0 0, 10 3, 0 6" fill="#333" />
+                        </marker>
+                    </defs>
+                </svg>
+                <svg id="arrow-preview">
+                    <line id="preview-line" stroke="#667eea" stroke-width="2" stroke-dasharray="5,5" style="display: none;"/>
+                </svg>
+                <div id="selection-box"></div>
+            </div>
         </div>
     </div>
 
@@ -856,6 +1032,18 @@
         </div>
     </div>
 
+    <!-- Модальное окно создания проекта -->
+    <div id="new-project-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">Новый проект</div>
+            <input type="text" class="modal-input" id="new-project-name" placeholder="Введите название проекта" autofocus>
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-secondary" onclick="closeNewProjectModal()">Отмена</button>
+                <button class="modal-btn modal-btn-primary" onclick="confirmNewProject()">Создать</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Глобальные переменные
         let currentTool = 'select';
@@ -871,7 +1059,7 @@
         let previewElement = null;
         let isResizing = false;
         let resizeHandle = null;
-        let resizeStartX, resizeStartY, resizeStartWidth, resizeStartHeight;
+        let resizeStartX, resizeStartY, resizeStartWidth, resizeStartHeight, resizeStartLeft, resizeStartTop;
         let projects = [];
         let currentProjectId = null;
         let selectedExportSize = 'a4';
@@ -880,27 +1068,76 @@
         let isDraggingArrowHandle = false;
         let currentArrowHandle = null;
         let editingProjectId = null;
+        let zoomLevel = 1;
+        let isPanning = false;
+        let panStartX, panStartY, scrollStartX, scrollStartY;
 
         const canvas = document.getElementById('canvas');
         const canvasContainer = document.getElementById('canvas-container');
+        const canvasWrapper = document.getElementById('canvas-wrapper');
         const svgContainer = document.getElementById('svg-container');
         const colorPicker = document.getElementById('color-picker');
         const colorPreview = document.getElementById('color-preview');
         const sizeSelector = document.getElementById('size-selector');
         const selectionBox = document.getElementById('selection-box');
         const previewLine = document.getElementById('preview-line');
+        const zoomInfo = document.getElementById('zoom-info');
 
         const projectColors = ['#667eea', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+
+        const emojis = ['😀','😃','😄','😁','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥳','😏','😒','😞','😔','😟','😕','🙁','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕','🤑','🤠','💪','👍','👎','👏','🙌','👐','🤲','🤝','🙏','✍️','💅','🤳','💃','🕺','👯','🧘','🎨','🎭','🎪','🎬','🎤','🎧','🎼','🎹','🥁','🎷','🎺','🎸','🎻','🎲','♟️','🎯','🎳','🎮','🎰','🧩','🚀','✈️','🚁','🛸','⛵','🚤','🛥️','🚂','🚆','🚇','🚈','🚉','🚊','🚝','🚅','🚄','🚃','🚋','🚞','🚎','🚌','🚍','🚙','🚘','🚗','🏎️','🚓','🚕','🚖','🚛','🚚','🚐','🛻','🚑','🚒','🚜','🛴','🚲','🛵','🏍️','🛺','⭐','🌟','✨','⚡','☄️','💥','🔥','🌈','☀️','⛅','☁️','🌤️','⛈️','🌦️','🌧️','⚡','❄️','☃️','⛄','🌊','💧','💦','☔'];
 
         // Инициализация
         loadProjects();
         updateColorPreview();
         initProjectColorGrid();
+        initEmojiPicker();
 
-        // Прокрутка колесиком мыши
-        canvasContainer.addEventListener('wheel', (e) => {
-            e.preventDefault();
-            canvasContainer.scrollLeft += e.deltaY;
+        // Масштабирование с помощью Ctrl + колесико
+        canvasWrapper.addEventListener('wheel', (e) => {
+            if (e.ctrlKey) {
+                e.preventDefault();
+                const delta = e.deltaY > 0 ? -0.1 : 0.1;
+                zoomLevel = Math.max(0.1, Math.min(3, zoomLevel + delta));
+                canvas.style.transform = `scale(${zoomLevel})`;
+                zoomInfo.textContent = Math.round(zoomLevel * 100) + '%';
+            } else {
+                // Прокрутка
+                e.preventDefault();
+                canvasWrapper.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+
+        // Touch support для мобильных
+        let touchStartDistance = 0;
+        let lastTouchZoom = 1;
+
+        canvasWrapper.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                const touch1 = e.touches[0];
+                const touch2 = e.touches[1];
+                touchStartDistance = Math.hypot(
+                    touch2.clientX - touch1.clientX,
+                    touch2.clientY - touch1.clientY
+                );
+                lastTouchZoom = zoomLevel;
+            }
+        });
+
+        canvasWrapper.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2) {
+                e.preventDefault();
+                const touch1 = e.touches[0];
+                const touch2 = e.touches[1];
+                const currentDistance = Math.hypot(
+                    touch2.clientX - touch1.clientX,
+                    touch2.clientY - touch1.clientY
+                );
+                const scale = currentDistance / touchStartDistance;
+                zoomLevel = Math.max(0.1, Math.min(3, lastTouchZoom * scale));
+                canvas.style.transform = `scale(${zoomLevel})`;
+                zoomInfo.textContent = Math.round(zoomLevel * 100) + '%';
+            }
         }, { passive: false });
 
         colorPicker.addEventListener('change', (e) => {
@@ -975,13 +1212,83 @@
             });
         }
 
+        // Форматирование текста
+        function formatText(format) {
+            selectedElements.forEach(el => {
+                if (el.classList.contains('shape') || el.classList.contains('text-element')) {
+                    const currentStyle = window.getComputedStyle(el);
+                    
+                    if (format === 'bold') {
+                        el.style.fontWeight = currentStyle.fontWeight === 'bold' ? 'normal' : 'bold';
+                    } else if (format === 'italic') {
+                        el.style.fontStyle = currentStyle.fontStyle === 'italic' ? 'normal' : 'italic';
+                    } else if (format === 'underline') {
+                        el.style.textDecoration = currentStyle.textDecoration.includes('underline') ? 'none' : 'underline';
+                    }
+                }
+            });
+            saveCurrentProject();
+        }
+
+        // Эмодзи пикер
+        function initEmojiPicker() {
+            const grid = document.getElementById('emoji-grid');
+            emojis.forEach(emoji => {
+                const item = document.createElement('div');
+                item.className = 'emoji-item';
+                item.textContent = emoji;
+                item.onclick = () => insertEmoji(emoji);
+                grid.appendChild(item);
+            });
+        }
+
+        function toggleEmojiPicker() {
+            const picker = document.getElementById('emoji-picker');
+            const btn = event.currentTarget;
+            const rect = btn.getBoundingClientRect();
+            
+            if (picker.classList.contains('active')) {
+                picker.classList.remove('active');
+            } else {
+                picker.style.left = rect.left + 'px';
+                picker.style.top = (rect.bottom + 10) + 'px';
+                picker.classList.add('active');
+            }
+        }
+
+        function insertEmoji(emoji) {
+            if (selectedElements.size > 0) {
+                selectedElements.forEach(el => {
+                    if (el.classList.contains('shape') || el.classList.contains('text-element')) {
+                        el.textContent = (el.textContent.replace('×', '') + emoji).trim();
+                    } else if (el.classList.contains('note')) {
+                        const textarea = el.querySelector('textarea');
+                        if (textarea) {
+                            textarea.value += emoji;
+                        }
+                    }
+                });
+                saveCurrentProject();
+            }
+            document.getElementById('emoji-picker').classList.remove('active');
+        }
+
+        // Закрыть пикер при клике вне его
+        document.addEventListener('click', (e) => {
+            const picker = document.getElementById('emoji-picker');
+            const btn = document.querySelector('.emoji-btn');
+            if (!picker.contains(e.target) && e.target !== btn) {
+                picker.classList.remove('active');
+            }
+        });
+
         // Движение мыши для предпросмотра
         canvas.addEventListener('mousemove', (e) => {
             if (isDragging || isSelecting || isResizing || isDraggingArrowHandle) return;
 
             const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left + canvasContainer.scrollLeft;
-            const y = e.clientY - rect.top + canvasContainer.scrollTop;
+            const x = (e.clientX - rect.left) / zoomLevel + canvasWrapper.scrollLeft;
+            const y = (e.clientY - rect.top) / zoomLevel + canvasWrapper.scrollTop;
 
             if (currentTool === 'circle' || currentTool === 'rectangle' || currentTool === 'note') {
                 if (!previewElement) {
@@ -1072,8 +1379,8 @@
 
             if (currentTool === 'select' && e.target === canvas) {
                 const rect = canvas.getBoundingClientRect();
-                selectionStart.x = e.clientX - rect.left + canvasContainer.scrollLeft;
-                selectionStart.y = e.clientY - rect.top + canvasContainer.scrollTop;
+                selectionStart.x = (e.clientX - rect.left) / zoomLevel;
+                selectionStart.y = (e.clientY - rect.top) / zoomLevel;
                 isSelecting = true;
                 selectionBox.style.left = selectionStart.x + 'px';
                 selectionBox.style.top = selectionStart.y + 'px';
@@ -1087,8 +1394,8 @@
         document.addEventListener('mousemove', (e) => {
             if (isSelecting) {
                 const rect = canvas.getBoundingClientRect();
-                const currentX = e.clientX - rect.left + canvasContainer.scrollLeft;
-                const currentY = e.clientY - rect.top + canvasContainer.scrollTop;
+                const currentX = (e.clientX - rect.left) / zoomLevel;
+                const currentY = (e.clientY - rect.top) / zoomLevel;
                 
                 const width = currentX - selectionStart.x;
                 const height = currentY - selectionStart.y;
@@ -1127,6 +1434,7 @@
             if (isResizing) {
                 isResizing = false;
                 resizeHandle = null;
+                draggedElement = null;
                 saveCurrentProject();
             }
 
@@ -1138,15 +1446,23 @@
         });
 
         function selectElementsInBox() {
-            const boxRect = selectionBox.getBoundingClientRect();
+            const boxRect = {
+                left: parseFloat(selectionBox.style.left),
+                top: parseFloat(selectionBox.style.top),
+                right: parseFloat(selectionBox.style.left) + parseFloat(selectionBox.style.width),
+                bottom: parseFloat(selectionBox.style.top) + parseFloat(selectionBox.style.height)
+            };
             
             document.querySelectorAll('.shape, .note, .text-element').forEach(el => {
-                const elRect = el.getBoundingClientRect();
+                const elLeft = parseFloat(el.style.left);
+                const elTop = parseFloat(el.style.top);
+                const elRight = elLeft + el.offsetWidth;
+                const elBottom = elTop + el.offsetHeight;
                 
-                if (elRect.left < boxRect.right &&
-                    elRect.right > boxRect.left &&
-                    elRect.top < boxRect.bottom &&
-                    elRect.bottom > boxRect.top) {
+                if (elLeft < boxRect.right &&
+                    elRight > boxRect.left &&
+                    elTop < boxRect.bottom &&
+                    elBottom > boxRect.top) {
                     el.classList.add('selected');
                     selectedElements.add(el);
                 }
@@ -1172,8 +1488,8 @@
             if (e.target !== canvas) return;
             
             const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left + canvasContainer.scrollLeft;
-            const y = e.clientY - rect.top + canvasContainer.scrollTop;
+            const x = (e.clientX - rect.left) / zoomLevel;
+            const y = (e.clientY - rect.top) / zoomLevel;
 
             if (currentTool === 'circle') {
                 createCircle(x, y);
@@ -1194,6 +1510,8 @@
                 enableEditing(e.target);
             } else if (e.target.closest('.shape')) {
                 enableEditing(e.target.closest('.shape'));
+            } else if (e.target.closest('.text-element')) {
+                enableEditing(e.target.closest('.text-element'));
             }
         });
 
@@ -1209,12 +1527,13 @@
                 sel.removeAllRanges();
                 sel.addRange(range);
                 
-                element.addEventListener('blur', function handler() {
+                const finishEdit = function() {
                     element.classList.remove('editing');
                     element.contentEditable = false;
-                    element.removeEventListener('blur', handler);
+                    element.removeEventListener('blur', finishEdit);
                     saveCurrentProject();
-                });
+                };
+                element.addEventListener('blur', finishEdit);
             } else if (element.classList.contains('text-element')) {
                 element.classList.add('editing');
                 element.contentEditable = true;
@@ -1226,12 +1545,13 @@
                 sel.removeAllRanges();
                 sel.addRange(range);
                 
-                element.addEventListener('blur', function handler() {
+                const finishEdit = function() {
                     element.classList.remove('editing');
                     element.contentEditable = false;
-                    element.removeEventListener('blur', handler);
+                    element.removeEventListener('blur', finishEdit);
                     saveCurrentProject();
-                });
+                };
+                element.addEventListener('blur', finishEdit);
             }
         }
 
@@ -1277,6 +1597,8 @@
             note.style.left = x + 'px';
             note.style.top = y + 'px';
             note.style.backgroundColor = currentColor;
+            note.style.width = '200px';
+            note.style.height = '150px';
             
             const textarea = document.createElement('textarea');
             textarea.placeholder = 'Введите заметку...';
@@ -1287,7 +1609,8 @@
             makeDraggable(note);
             canvas.appendChild(note);
             
-            textarea.focus();
+            setTimeout(() => textarea.focus(), 10);
+            
             textarea.addEventListener('input', () => {
                 saveCurrentProject();
             });
@@ -1357,7 +1680,6 @@
             group.appendChild(handle1);
             group.appendChild(handle2);
             
-            // Кнопка удаления
             const deleteBtn = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             deleteBtn.classList.add('arrow-delete-btn');
             deleteBtn.style.cursor = 'pointer';
@@ -1428,8 +1750,8 @@
             if (!isDraggingArrowHandle || !currentArrowHandle) return;
             
             const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left + canvasContainer.scrollLeft;
-            const y = e.clientY - rect.top + canvasContainer.scrollTop;
+            const x = (e.clientX - rect.left) / zoomLevel;
+            const y = (e.clientY - rect.top) / zoomLevel;
             
             const group = currentArrowHandle.closest('.arrow-group');
             const line = group.querySelector('.arrow-line');
@@ -1447,7 +1769,6 @@
                 currentArrowHandle.setAttribute('cy', y);
             }
             
-            // Обновить кнопку удаления
             const deleteBtn = group.querySelector('.arrow-delete-btn');
             if (deleteBtn) {
                 const x1 = parseFloat(line.getAttribute('x1'));
@@ -1496,6 +1817,8 @@
             resizeStartY = e.clientY;
             resizeStartWidth = draggedElement.offsetWidth;
             resizeStartHeight = draggedElement.offsetHeight;
+            resizeStartLeft = parseFloat(draggedElement.style.left) || 0;
+            resizeStartTop = parseFloat(draggedElement.style.top) || 0;
             
             e.preventDefault();
             e.stopPropagation();
@@ -1504,12 +1827,14 @@
         function handleResize(e) {
             if (!isResizing || !draggedElement) return;
             
-            const deltaX = e.clientX - resizeStartX;
-            const deltaY = e.clientY - resizeStartY;
+            const deltaX = (e.clientX - resizeStartX) / zoomLevel;
+            const deltaY = (e.clientY - resizeStartY) / zoomLevel;
             const position = resizeHandle.dataset.position;
             
             let newWidth = resizeStartWidth;
             let newHeight = resizeStartHeight;
+            let newLeft = resizeStartLeft;
+            let newTop = resizeStartTop;
             
             if (position.includes('e')) {
                 newWidth = Math.max(50, resizeStartWidth + deltaX);
@@ -1519,35 +1844,31 @@
             }
             if (position.includes('w')) {
                 newWidth = Math.max(50, resizeStartWidth - deltaX);
+                newLeft = resizeStartLeft + deltaX;
             }
             if (position.includes('n')) {
                 newHeight = Math.max(50, resizeStartHeight - deltaY);
+                newTop = resizeStartTop + deltaY;
             }
             
             draggedElement.style.width = newWidth + 'px';
             draggedElement.style.height = newHeight + 'px';
-            
-            if (position.includes('w')) {
-                draggedElement.style.left = (parseInt(draggedElement.style.left) - (newWidth - resizeStartWidth)) + 'px';
-                resizeStartWidth = newWidth;
-                resizeStartX = e.clientX;
-            }
-            if (position.includes('n')) {
-                draggedElement.style.top = (parseInt(draggedElement.style.top) - (newHeight - resizeStartHeight)) + 'px';
-                resizeStartHeight = newHeight;
-                resizeStartY = e.clientY;
-            }
+            draggedElement.style.left = newLeft + 'px';
+            draggedElement.style.top = newTop + 'px';
         }
 
         function makeDraggable(element) {
             element.addEventListener('mousedown', startDrag);
+            element.addEventListener('touchstart', startDrag);
         }
 
         function startDrag(e) {
+            // Игнорируем, если это textarea или спецкнопки
             if (e.target.tagName === 'TEXTAREA' || 
                 e.target.classList.contains('delete-btn') ||
                 e.target.classList.contains('resize-handle')) return;
             
+            // Игнорируем, если идет редактирование
             if (e.target.contentEditable === 'true' && 
                 (e.target.classList.contains('editing') || 
                  e.target.closest('.editing'))) return;
@@ -1566,34 +1887,42 @@
             draggedElement = e.currentTarget;
             
             const rect = canvas.getBoundingClientRect();
-            offsetX = e.clientX - rect.left - draggedElement.offsetLeft + canvasContainer.scrollLeft;
-            offsetY = e.clientY - rect.top - draggedElement.offsetTop + canvasContainer.scrollTop;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            offsetX = (clientX - rect.left) / zoomLevel - parseFloat(draggedElement.style.left);
+            offsetY = (clientY - rect.top) / zoomLevel - parseFloat(draggedElement.style.top);
             
             e.preventDefault();
         }
 
         document.addEventListener('mousemove', drag);
+        document.addEventListener('touchmove', drag);
 
         function drag(e) {
             if (!isDragging || !draggedElement || isResizing) return;
             
             const rect = canvas.getBoundingClientRect();
-            const x = e.clientX - rect.left - offsetX + canvasContainer.scrollLeft;
-            const y = e.clientY - rect.top - offsetY + canvasContainer.scrollTop;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
             
-            const deltaX = x - parseInt(draggedElement.style.left);
-            const deltaY = y - parseInt(draggedElement.style.top);
+            const x = (clientX - rect.left) / zoomLevel - offsetX;
+            const y = (clientY - rect.top) / zoomLevel - offsetY;
+            
+            const deltaX = x - parseFloat(draggedElement.style.left);
+            const deltaY = y - parseFloat(draggedElement.style.top);
             
             // Перемещаем все выделенные элементы
             selectedElements.forEach(el => {
-                const currentLeft = parseInt(el.style.left);
-                const currentTop = parseInt(el.style.top);
+                const currentLeft = parseFloat(el.style.left);
+                const currentTop = parseFloat(el.style.top);
                 el.style.left = (currentLeft + deltaX) + 'px';
                 el.style.top = (currentTop + deltaY) + 'px';
             });
         }
 
         document.addEventListener('mouseup', endDrag);
+        document.addEventListener('touchend', endDrag);
 
         function endDrag() {
             if (isDragging) {
@@ -1644,7 +1973,17 @@
             }
             
             if (projects.length === 0) {
-                createNewProject();
+                // Создаем первый проект автоматически
+                const project = {
+                    id: Date.now(),
+                    name: 'Проект 1',
+                    date: new Date().toLocaleDateString('ru-RU'),
+                    color: projectColors[0],
+                    data: { shapes: [], arrows: [] }
+                };
+                projects.push(project);
+                currentProjectId = project.id;
+                saveProjects();
             } else {
                 currentProjectId = projects[0].id;
                 loadProject(currentProjectId);
@@ -1654,15 +1993,30 @@
         }
 
         function createNewProject() {
+            document.getElementById('new-project-modal').classList.add('active');
+            setTimeout(() => {
+                document.getElementById('new-project-name').focus();
+            }, 100);
+        }
+
+        function closeNewProjectModal() {
+            document.getElementById('new-project-modal').classList.remove('active');
+            document.getElementById('new-project-name').value = '';
+        }
+
+        function confirmNewProject() {
+            const name = document.getElementById('new-project-name').value.trim();
+            if (!name) {
+                alert('Введите название проекта');
+                return;
+            }
+            
             const project = {
                 id: Date.now(),
-                name: `Проект ${projects.length + 1}`,
+                name: name,
                 date: new Date().toLocaleDateString('ru-RU'),
                 color: projectColors[projects.length % projectColors.length],
-                data: {
-                    shapes: [],
-                    arrows: []
-                }
+                data: { shapes: [], arrows: [] }
             };
             
             projects.unshift(project);
@@ -1671,7 +2025,17 @@
             clearCanvas();
             saveProjects();
             renderProjectsList();
+            closeNewProjectModal();
         }
+
+        // Enter для создания проекта
+        document.getElementById('new-project-name').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                confirmNewProject();
+            } else if (e.key === 'Escape') {
+                closeNewProjectModal();
+            }
+        });
 
         function loadProject(projectId) {
             const project = projects.find(p => p.id === projectId);
@@ -1690,6 +2054,9 @@
                         circle.style.backgroundColor = shape.color;
                         circle.style.left = shape.x + 'px';
                         circle.style.top = shape.y + 'px';
+                        if (shape.fontWeight) circle.style.fontWeight = shape.fontWeight;
+                        if (shape.fontStyle) circle.style.fontStyle = shape.fontStyle;
+                        if (shape.textDecoration) circle.style.textDecoration = shape.textDecoration;
                         circle.innerHTML = '<span class="shape-text">' + (shape.text || 'Текст') + '</span>';
                         addDeleteButton(circle);
                         addResizeHandles(circle);
@@ -1703,6 +2070,9 @@
                         rect.style.backgroundColor = shape.color;
                         rect.style.left = shape.x + 'px';
                         rect.style.top = shape.y + 'px';
+                        if (shape.fontWeight) rect.style.fontWeight = shape.fontWeight;
+                        if (shape.fontStyle) rect.style.fontStyle = shape.fontStyle;
+                        if (shape.textDecoration) rect.style.textDecoration = shape.textDecoration;
                         rect.innerHTML = '<span class="shape-text">' + (shape.text || 'Текст') + '</span>';
                         addDeleteButton(rect);
                         addResizeHandles(rect);
@@ -1732,6 +2102,9 @@
                         text.style.color = shape.color;
                         text.style.fontSize = shape.fontSize || '16px';
                         if (shape.width) text.style.width = shape.width + 'px';
+                        if (shape.fontWeight) text.style.fontWeight = shape.fontWeight;
+                        if (shape.fontStyle) text.style.fontStyle = shape.fontStyle;
+                        if (shape.textDecoration) text.style.textDecoration = shape.textDecoration;
                         text.textContent = shape.text || 'Текст';
                         addDeleteButton(text);
                         addResizeHandles(text);
@@ -1763,8 +2136,8 @@
             
             document.querySelectorAll('.shape, .note, .text-element').forEach(el => {
                 const shapeData = {
-                    x: parseInt(el.style.left),
-                    y: parseInt(el.style.top),
+                    x: parseFloat(el.style.left) || 0,
+                    y: parseFloat(el.style.top) || 0,
                     color: el.style.backgroundColor || el.style.color,
                 };
                 
@@ -1772,15 +2145,21 @@
                     shapeData.type = 'circle';
                     shapeData.size = parseInt(el.style.width);
                     shapeData.text = el.textContent.replace('×', '').trim();
+                    shapeData.fontWeight = el.style.fontWeight;
+                    shapeData.fontStyle = el.style.fontStyle;
+                    shapeData.textDecoration = el.style.textDecoration;
                 } else if (el.classList.contains('rectangle')) {
                     shapeData.type = 'rectangle';
                     shapeData.width = parseInt(el.style.width);
                     shapeData.height = parseInt(el.style.height);
                     shapeData.text = el.textContent.replace('×', '').trim();
+                    shapeData.fontWeight = el.style.fontWeight;
+                    shapeData.fontStyle = el.style.fontStyle;
+                    shapeData.textDecoration = el.style.textDecoration;
                 } else if (el.classList.contains('note')) {
                     shapeData.type = 'note';
-                    shapeData.width = parseInt(el.style.width) || 150;
-                    shapeData.height = parseInt(el.style.height) || 100;
+                    shapeData.width = parseInt(el.style.width) || 200;
+                    shapeData.height = parseInt(el.style.height) || 150;
                     const textarea = el.querySelector('textarea');
                     shapeData.text = textarea ? textarea.value : '';
                 } else if (el.classList.contains('text-element')) {
@@ -1788,6 +2167,9 @@
                     shapeData.text = el.textContent.replace('×', '').trim();
                     shapeData.fontSize = el.style.fontSize || '16px';
                     if (el.style.width) shapeData.width = parseInt(el.style.width);
+                    shapeData.fontWeight = el.style.fontWeight;
+                    shapeData.fontStyle = el.style.fontStyle;
+                    shapeData.textDecoration = el.style.textDecoration;
                 }
                 
                 project.data.shapes.push(shapeData);
@@ -1831,20 +2213,17 @@
             renderProjectsList();
         }
 
-        function startEditProjectName(projectId, event) {
+        function startEditProjectName(projectId, element) {
             event.stopPropagation();
-            const projectItem = event.currentTarget.closest('.project-item');
-            const projectInfo = projectItem.querySelector('.project-info');
-            const projectName = projectInfo.querySelector('.project-name');
             
-            const currentName = projectName.textContent;
+            const currentName = element.textContent;
             
             const input = document.createElement('input');
             input.type = 'text';
             input.className = 'project-name-input';
             input.value = currentName;
             
-            projectName.replaceWith(input);
+            element.replaceWith(input);
             input.focus();
             input.select();
             
@@ -1913,15 +2292,19 @@
                 item.style.borderLeftColor = project.color || projectColors[0];
                 item.innerHTML = `
                     <div class="project-info">
-                        <div class="project-name" ondblclick="startEditProjectName(${project.id}, event)">${project.name}</div>
+                        <div class="project-name" onclick="startEditProjectName(${project.id}, this)">${project.name}</div>
                         <div class="project-date">${project.date}</div>
                     </div>
                     <div class="project-actions">
-                        <span class="project-action-btn" onclick="event.stopPropagation(); showProjectColorPicker(${project.id}, event)" title="Изменить цвет">🎨</span>
+                        <span class="project-action-btn" onclick="showProjectColorPicker(${project.id}, event)" title="Изменить цвет">🎨</span>
                         <span class="project-action-btn delete" onclick="event.stopPropagation(); deleteProject(${project.id})" title="Удалить">🗑️</span>
                     </div>
                 `;
-                item.onclick = () => loadProject(project.id);
+                item.onclick = (e) => {
+                    if (!e.target.classList.contains('project-name-input')) {
+                        loadProject(project.id);
+                    }
+                };
                 list.appendChild(item);
             });
         }
